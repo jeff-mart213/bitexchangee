@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Verify Account</title>
+  <link href="https://fonts.googleapis.com/css2?family=Mulish:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="auth-body">
+
+  <div class="auth-container">
+
+    <div class="auth-header">
+      <img src="images/logo.png" alt="logo">
+      <h2>Verify Your Account</h2>
+      <p>Enter the code sent to your email</p>
+    </div>
+
+    <form id="verifyForm">
+      <input type="text" id="code" placeholder="Verification Code" required>
+      <button type="submit">Verify</button>
+    </form>
+
+    <button id="resendBtn" style="margin-top:10px;">Resend Code</button>
+
+    <p class="auth-link">
+      Didn't receive a code? <a href="create-account.html">Sign Up Again</a>
+    </p>
+
+  </div>
+
+  <script src="js/script.js"></script>
+</body>
+</html>

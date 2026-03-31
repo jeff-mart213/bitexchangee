@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard - BitExchange</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; background: #f9f9f9; }
+    h1, h2 { margin-bottom: 10px; }
+    ul { list-style: none; padding: 0; }
+    li { background: #fff; margin-bottom: 10px; padding: 10px; border-radius: 5px; display: flex; justify-content: space-between; align-items: center; }
+    button { margin-left: 5px; padding: 5px 10px; cursor: pointer; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 30px; }
+    th, td { padding: 8px; border: 1px solid #ccc; text-align: left; }
+    th { background: #eee; }
+    .section { margin-bottom: 40px; }
+    #logoutBtn { padding: 5px 15px; margin-bottom: 20px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>Admin Dashboard</h1>
+  <button id="logoutBtn">Logout</button>
+
+  <div class="section">
+    <h2>Users</h2>
+    <table id="usersTable">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Balance</th>
+          <th>SSN / ID</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <div class="section">
+    <h2>Pending Deposits</h2>
+    <ul id="pendingDeposits"></ul>
+  </div>
+
+  <div class="section">
+    <h2>Pending Withdrawals</h2>
+    <ul id="pendingWithdrawals"></ul>
+  </div>
+
+<script>
+const token = localStorage.getItem("adminToken");
+if (!token) {
+  alert("Please login as admin");
+  window.location.href = "admin-login.html";
+}
+
+// LOGOUT
+document.getElementById("logoutBtn").addEventListener("click", () => {
+  localStorage.removeItem("adminToken");
+  window.location.href = "admin-login.html";
+});
+
+// --------------------
+// LOAD USERS
+// --------------------
+async function loadUsers() {
+  try {
+    const res = await fetch("http://localhost:5000/api/admin/dashboard/users", {
+      headers: { Authorization: "Bearer " + token }
+    });
+    const users = await res.json();
+
+    const tbody = document.querySelector("#usersTable tbody");
+    tbody.innerHTML = "";
+
+    users.forEach(u => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${u.fullName}</td>
+        <td>${u.email}</td>
+        <td>$${u.balance.toFixed(2)}</td>
+        <td>${u.ssn || "-"}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  } catch (err) {
+    console.error(err);
+    alert("Failed to load users");
+  }
+}
+
+// --------------------
+// LOAD PENDING DEPOSITS
+// --------------------
+// --------------------
+// LOAD PENDING DEPOSITS
+// --------------------
+
+async function loadDeposits() {
+    console.log("LOAD DEPOSITS RUNNING");
+
+  try {
+    const res = await fetch("http://localhost:5000/api/admin/dashboard/deposits", {
+      headers: { Authorization: "Bearer " + token }
+    });
+
+    console.log(res.status); // 👈 ADD THIS
+    
+    const deposits = await res.json();
+    console.log(deposits);
+
+    const list = document.getElementById("pendingDeposits");
+    list.innerHTML = "";
+
+    deposits.forEach(d => {
+      const li = document.createElement("li");
+      li.innerHTML = `
+  <div>
+    <strong>Amount:</strong> $${d.deposit.amount}<br>
+    <strong>User:</strong> ${d.user.fullName || ""} (${d.user.email})<br>
+    <button onclick="approveDeposit('${d.user._id}','${d.deposit._id}')">Approve</button>
+  </div>
+`;
+      list.appendChild(li);
+    });
+  } catch (err) {
+    console.error(err);
+    alert("Failed to load deposits");
+  }
+}
+
+
+
+// --------------------
+// APPROVE DEPOSIT
+// --------------------
+async function approveDeposit(userId, depositId) {
+  try {
+    const res = await fetch(`http://localhost:5000/api/admin/dashboard/deposits/${userId}/approve/${depositId}`, {
+      method: "PUT",
+      headers: { Authorization: "Bearer " + token }
+    });
+    const data = await res.json();
+    alert(data.message);
+    loadDeposits(); // refresh deposits list
+    loadUsers();    // refresh user balances
+  } catch (err) {
+    console.error(err);
+    alert("Failed to approve deposit");
+  }
+}
+// --------------------
+// LOAD PENDING WITHDRAWALS
+// --------------------
+async function loadWithdrawals() {
+  try {
+    const res = await fetch("http://localhost:5000/api/admin/dashboard/withdrawals", {
+      headers: { Authorization: "Bearer " + token }
+    });
+    const withdrawals = await res.json();
+
+    const list = document.getElementById("pendingWithdrawals");
+    list.innerHTML = "";
+
+    withdrawals.forEach(w => {
+      const li = document.createElement("li");
+      let actionButtons = "";
+
+      if (w.status === "pending") {
+        actionButtons = `<button onclick="sendCode('${w._id}')">Send Code</button>`;
+      } else if (w.status === "code_sent") {
+        actionButtons = `<button onclick="approveWithdrawal('${w._id}')">Approve</button>`;
+      }
+
+      li.innerHTML = `$${w.amount} - ${w.user.email} ${actionButtons}`;
+      list.appendChild(li);
+    });
+  } catch (err) {
+    console.error(err);
+    alert("Failed to load withdrawals");
+  }
+}
+
+// --------------------
+// SEND WITHDRAWAL CODE
+// --------------------
+async function sendCode(id) {
+  try {
+    const res = await fetch(`http://localhost:5000/api/admin/dashboard/withdrawals/${id}/send-code`, {
+      method: "PUT",
+      headers: { Authorization: "Bearer " + token }
+    });
+    const data = await res.json();
+    alert(`Code sent: ${data.code}`);
+    loadWithdrawals();
+  } catch (err) {
+    console.error(err);
+    alert("Failed to send code");
+  }
+}
+
+// --------------------
+// APPROVE WITHDRAWAL
+// --------------------
+async function approveWithdrawal(id) {
+  try {
+    const res = await fetch(`http://localhost:5000/api/admin/dashboard/withdrawals/${id}/approve`, {
+      method: "PUT",
+      headers: { Authorization: "Bearer " + token }
+    });
+    const data = await res.json();
+    alert(data.message);
+    loadWithdrawals();
+    loadUsers();
+  } catch (err) {
+    console.error(err);
+    alert("Failed to approve withdrawal");
+  }
+}
+
+// --------------------
+// INITIAL LOAD
+// --------------------
+loadUsers();
+loadDeposits();
+loadWithdrawals();
+
+</script>
+</body>
+</html>
